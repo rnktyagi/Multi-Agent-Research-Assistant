@@ -1,5 +1,7 @@
-from fastapi import FastAPI, HTTPException, Request
 from contextlib import asynccontextmanager
+from pathlib import Path
+from fastapi import FastAPI, HTTPException, Request, status
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from src.graph import workflow
@@ -32,9 +34,15 @@ app = FastAPI(title="Multi-Agent Research Assistant", lifespan=lifespan)
 def health():
     return {"status": "ok"}
 
+
 @app.post("/research", response_model=ResearchResponse)
 async def run_research(payload: ResearchRequest, request: Request):
-    research_graph = request.app.state.research_graph
+    research_graph = getattr(request.app.state, "research_graph", None)
+    if research_graph is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Research graph is not initialized.",
+        )
 
     try:
         result = await research_graph.ainvoke({
@@ -51,3 +59,8 @@ async def run_research(payload: ResearchRequest, request: Request):
         improvements=result.get("improvements", []),
         retries_used=result.get("retry", 0),
     )
+
+
+frontend_dir = Path(__file__).resolve().parent.parent / "frontend"
+if frontend_dir.is_dir():
+    app.mount("/", StaticFiles(directory=frontend_dir, html=True), name="frontend")

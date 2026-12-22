@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Multi-Agent Research Assistant</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  </head>
+  <body>
+    <main class="container">
+      <h1>🔍 Multi-Agent Research Assistant</h1>
+      <p class="subtitle">
+        Enter a topic below. The multi-agent system will gather, synthesize, and
+        generate a comprehensive executive report.
+      </p>
+
+      <form id="research-form" class="form">
+        <label for="query-input" class="sr-only">Research Topic</label>
+        <input
+          id="query-input"
+          type="text"
+          placeholder="e.g., Multi-agent LLM architecture patterns..."
+          autocomplete="off"
+        />
+        <button id="submit-btn" type="submit">Start Research</button>
+      </form>
+
+      <div id="status-box" class="status hidden" role="status" aria-live="polite"></div>
+
+      <section id="results" class="results hidden">
+        <div class="metrics">
+          <div class="metric-card">
+            <span class="metric-label">Approved</span>
+            <strong id="metric-approved" class="metric-value">No</strong>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Objectives</span>
+            <strong id="metric-objectives" class="metric-value">0</strong>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Retries Used</span>
+            <strong id="metric-retries" class="metric-value">0</strong>
+          </div>
+        </div>
+
+        <details id="objectives-panel" class="panel hidden">
+          <summary>Research objectives covered</summary>
+          <ol id="objectives-list"></ol>
+        </details>
+
+        <details id="improvements-panel" class="panel hidden">
+          <summary>Reviewer feedback (final round)</summary>
+          <ul id="improvements-list"></ul>
+        </details>
+
+        <hr class="divider" />
+        <article id="report-content" class="report"></article>
+      </section>
+    </main>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
