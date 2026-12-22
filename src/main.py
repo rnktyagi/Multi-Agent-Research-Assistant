@@ -28,6 +28,10 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Multi-Agent Research Assistant", lifespan=lifespan)
 
 
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
 @app.post("/research", response_model=ResearchResponse)
 async def run_research(payload: ResearchRequest, request: Request):
     research_graph = request.app.state.research_graph
