@@ -42,7 +42,6 @@ if st.button("Start Research", type="primary", use_container_width=True):
                 st.error("🚨 Request timed out. The research pipeline may be taking longer than expected.")
                 st.stop()
             except requests.exceptions.HTTPError:
-                # FastAPI returns a JSON body with a "detail" field on errors (e.g. our HTTPException)
                 try:
                     detail = response.json().get("detail", response.text)
                 except Exception:
@@ -61,8 +60,6 @@ if st.button("Start Research", type="primary", use_container_width=True):
 
         st.success("Research Complete!")
 
-        # Small status row so a viewer can see the agentic loop actually did something,
-        # not just "here's some text" — useful both for debugging and for demoing the project.
         status_col1, status_col2, status_col3 = st.columns(3)
         status_col1.metric("Approved", "Yes" if is_approved else "No")
         status_col2.metric("Objectives", len(objectives))

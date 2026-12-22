@@ -30,7 +30,7 @@ app = FastAPI(title="Multi-Agent Research Assistant", lifespan=lifespan)
 
 @app.post("/research", response_model=ResearchResponse)
 async def run_research(payload: ResearchRequest, request: Request):
-    research_graph = request.app.state.research_graph  # <-- pull it out of app.state
+    research_graph = request.app.state.research_graph
 
     try:
         result = await research_graph.ainvoke({
