@@ -25,7 +25,7 @@ model = init_chat_model(
     temperature=0,
     api_key=os.getenv("GROQ_API_KEY"),
     timeout=180,
-    max_retries=0,
+    max_retries=5,
 )
 
 planner_llm = research_llm = llm = model
