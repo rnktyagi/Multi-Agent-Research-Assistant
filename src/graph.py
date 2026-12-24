@@ -7,6 +7,7 @@ from dotenv import load_dotenv
 from langchain.agents import create_agent
 from src.tools import web_search_tool
 import os
+from langchain.chat_models import init_chat_model
 
 load_dotenv()
 
@@ -19,20 +20,15 @@ CRITIQUE_TIMEOUT = 90
 RESEARCH_PAUSE = 5
 
 
-def make_llm(model: str, request_timeout: int) -> ChatOpenRouter:
-    return ChatOpenRouter(
-        model=model,
-        api_key=os.environ["OPENROUTER_API_KEY"],
-        temperature=0,
-        timeout=request_timeout * 1000,
-        max_retries=0,
-        reasoning={"effort": "none"},
-    )
+model = init_chat_model(
+    "groq:openai/gpt-oss-20b",
+    temperature=0,
+    api_key=os.getenv("GROQ_API_KEY"),
+    timeout=180,
+    max_retries=0,
+)
 
-
-planner_llm = make_llm("nvidia/nemotron-3.5-lightning", PLANNER_TIMEOUT)
-research_llm = make_llm("nvidia/nemotron-3.5-super-vl", RESEARCH_TIMEOUT)
-llm = make_llm("nvidia/nemotron-3-ultra-550b-a55b", WRITER_TIMEOUT)
+planner_llm = research_llm = llm = model
 
 
 class PlannerState(BaseModel):
