@@ -6,17 +6,17 @@ import asyncio
 from dotenv import load_dotenv
 from langchain.agents import create_agent
 from src.tools import web_search_tool
-from langgraph.types import Send
 import os
 
 load_dotenv()
 
 MAX_REVIEWS = 2
 
-PLANNER_TIMEOUT = 30
-RESEARCH_TIMEOUT = 45
-WRITER_TIMEOUT = 90
-CRITIQUE_TIMEOUT = 60
+PLANNER_TIMEOUT = 60
+RESEARCH_TIMEOUT = 90
+WRITER_TIMEOUT = 180
+CRITIQUE_TIMEOUT = 90
+RESEARCH_PAUSE = 5
 
 
 def make_llm(model: str, request_timeout: int) -> ChatOpenRouter:
@@ -25,13 +25,14 @@ def make_llm(model: str, request_timeout: int) -> ChatOpenRouter:
         api_key=os.environ["OPENROUTER_API_KEY"],
         temperature=0,
         timeout=request_timeout * 1000,
-        max_retries=2,
+        max_retries=0,
+        reasoning={"effort": "none"},
     )
 
 
-planner_llm = make_llm("nvidia/nemotron-3.5-lightning:free", 25)
-research_llm = make_llm("nvidia/nemotron-3.5-super-vl:free", 30)
-llm = make_llm("nvidia/nemotron-3-ultra-550b-a55b:free", 60)
+planner_llm = make_llm("nvidia/nemotron-3.5-lightning:free", PLANNER_TIMEOUT)
+research_llm = make_llm("nvidia/nemotron-3.5-super-vl:free", RESEARCH_TIMEOUT)
+llm = make_llm("nvidia/nemotron-3-ultra-550b-a55b:free", WRITER_TIMEOUT)
 
 
 class PlannerState(BaseModel):
@@ -94,15 +95,6 @@ def build_research_context(state: State) -> str:
             f"Key Findings :\n{findings}\nSources :\n{sources}"
         )
     return "\n\n".join(blocks)
-
-def send_research(state: State):
-    return [
-        Send("research_agent_node", {
-            "current_objective": obj,
-            "improvements": state.get("improvements", []),
-        })
-        for obj in state.get("objectives", [])
-    ]
 
 
 async def planner_agent_node(state: State):
@@ -218,6 +210,18 @@ Your responsibility is to research a single objective and return a structured su
         output = {"objective": objective, "summary": "", "key_findings": [], "source": []}
 
     return {"research_output": [output]}
+
+async def research_loop_node(state: State):
+    outputs = []
+    for i, objective in enumerate(state.get("objectives", [])):
+        if i > 0:
+            await asyncio.sleep(RESEARCH_PAUSE)
+        result = await research_agent_node({
+            "current_objective": objective,
+            "improvements": state.get("improvements", []),
+        })
+        outputs.extend(result["research_output"])
+    return {"research_output": outputs}
 
 async def writer_agent_node(state: State):
     if not any(item["source"] for item in state.get("research_output", [])):
@@ -405,18 +409,18 @@ def route_after_critique(state: State):
     if agent_target == "planner":
         return "planner_agent_node"
     if agent_target == "researcher":
-        return send_research(state)
+        return "research_agent_node"
     return "writer_agent_node"
 
 
 workflow = StateGraph(State)
 workflow.add_node("planner_agent_node", planner_agent_node)
-workflow.add_node("research_agent_node", research_agent_node)
+workflow.add_node("research_agent_node", research_loop_node)
 workflow.add_node("writer_agent_node", writer_agent_node)
 workflow.add_node("critique_agent_node", critique_agent_node)
 
 workflow.add_edge(START, "planner_agent_node")
-workflow.add_conditional_edges("planner_agent_node", send_research, ["research_agent_node"])
+workflow.add_edge("planner_agent_node", "research_agent_node")
 workflow.add_edge("research_agent_node", "writer_agent_node")
 workflow.add_edge("writer_agent_node", "critique_agent_node")
 workflow.add_conditional_edges(
