@@ -30,9 +30,9 @@ def make_llm(model: str, request_timeout: int) -> ChatOpenRouter:
     )
 
 
-planner_llm = make_llm("nvidia/nemotron-3.5-lightning:free", PLANNER_TIMEOUT)
-research_llm = make_llm("nvidia/nemotron-3.5-super-vl:free", RESEARCH_TIMEOUT)
-llm = make_llm("nvidia/nemotron-3-ultra-550b-a55b:free", WRITER_TIMEOUT)
+planner_llm = make_llm("nvidia/nemotron-3.5-lightning", PLANNER_TIMEOUT)
+research_llm = make_llm("nvidia/nemotron-3.5-super-vl", RESEARCH_TIMEOUT)
+llm = make_llm("nvidia/nemotron-3-ultra-550b-a55b", WRITER_TIMEOUT)
 
 
 class PlannerState(BaseModel):
